@@ -1,0 +1,19 @@
+name: tests
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: docs-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  documentation:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate public documentation and CLI contracts
+        shell: pwsh
+        run: ./scripts/github_cli_script.ps1 test
