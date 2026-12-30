@@ -108,7 +108,7 @@ try {
         $null = Invoke-CheckedOutput git @('commit', '-m', 'Synthetic fixture baseline')
         $null = Invoke-CheckedOutput git @('remote', 'add', 'origin', $remote)
         $null = Invoke-CheckedOutput git @('push', '-u', 'origin', 'main')
-        $null = Invoke-CheckedOutput git @('push', 'origin', 'main:release/2026-12-04')
+        $null = Invoke-CheckedOutput git @('push', 'origin', 'main:release/2027-01-04')
         $mainHead = Invoke-CheckedOutput git @('rev-parse', 'main')
         Assert-GitRepositoryRoot
         $nested = Join-Path $repository 'nested-directory'
@@ -120,7 +120,7 @@ try {
         foreach ($options in @(
             @('pr_flow', '-Branch', 'main', '-CommitMessage', 'blocked'),
             @('pr_flow', '-Branch', 'hotfix/check', '-BranchMergeFor', 'main', '-MergeType', 'merge', '-ValidationMode', 'local'),
-            @('pr_flow', '-Branch', 'test/task', '-BranchMergeFor', 'release/2026-12-04', '-MergeType', 'squash', '-SkipLocalChecks'),
+            @('pr_flow', '-Branch', 'test/task', '-BranchMergeFor', 'release/2027-01-04', '-MergeType', 'squash', '-SkipLocalChecks'),
             @('pr_flow', '-Branch', 'main', '-Base', 'another', '-CommitMessage', 'blocked'),
             @('pr_flow', '-Branch', $branch, '-PrTitle', 'incomplete'),
             @('pr_flow', '-Branch', $branch, '-Files', 'selected.txt'),
@@ -293,7 +293,7 @@ if ($env:GITHUB_PUBLIC_LOCAL_TEST_FAIL -eq '1') { throw 'Local validation failed
 '@
         $null = Invoke-CheckedOutput git @('add', '--all')
         $null = Invoke-CheckedOutput git @('commit', '-m', 'Prepare isolated local validation fixture')
-        $script:weeklyTestBase = 'release/2026-12-04'
+        $script:weeklyTestBase = 'release/2027-01-04'
         Set-State 'empty'
         $localMerge = @('pr_flow', '-Branch', $activeBranch, '-MergeType', 'squash', '-KeepBranch', '-ValidationMode', 'local')
         $null = Invoke-TestCli $localMerge

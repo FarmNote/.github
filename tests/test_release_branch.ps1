@@ -8,19 +8,18 @@ $projectDir=Split-Path -Parent $PSScriptRoot
 $script:assertions=0
 function Assert-Release($Actual,$Expected,[string]$Message){$script:assertions++;if($Actual -cne $Expected){throw "$Message Expected=[$Expected], actual=[$Actual]"}}
 function Assert-ReleaseFailure([scriptblock]$Action,[string]$Pattern){$script:assertions++;try{& $Action|Out-Null}catch{if($_.Exception.Message -match $Pattern){return};throw};throw "Expected rejection: $Pattern"}
-# First behavior deliberately fails against the develop-only implementation.
-Assert-Release (Get-WeeklyReleaseName -Date '2026-12-01') 'release/2026-12-04' 'Tuesday prepares the current Friday batch'
-Assert-Release (Get-WeeklyReleaseName -Date '2026-12-04') 'release/2026-12-04' 'Friday can resume its existing batch'
-foreach($date in @('2026-11-30','2026-12-01','2026-12-02','2026-12-03','2026-12-04')){
-    Assert-Release (Get-WeeklyReleaseName -Date $date) 'release/2026-12-04' 'Weekday prepares the same Friday'
+# Calendar policy authorized by Oscar on 2026-12-30; runtime guards remain unchanged.
+Assert-Release (Test-WeeklyReleaseDate -Date '2027-01-04') $true 'January 4 is the common Monday window'
+Assert-Release (Test-WeeklyReleaseDate -Date '2027-01-01') $false 'Friday is not the current promotion window'
+Assert-Release (Get-WeeklyReleaseName -Date '2026-12-30') 'release/2027-01-04' 'Wednesday prepares the common Monday batch'
+Assert-Release (Get-WeeklyReleaseName -Date '2027-01-04') 'release/2027-01-04' 'Monday resumes its existing batch'
+foreach($date in @('2026-12-29','2026-12-30','2026-12-31','2027-01-01','2027-01-02','2027-01-03','2027-01-04')){
+    Assert-Release (Get-WeeklyReleaseName -Date $date) 'release/2027-01-04' 'The current week prepares the same Monday'
 }
-foreach($date in @('2026-12-05','2026-12-06')){
-    Assert-Release (Get-WeeklyReleaseName -Date $date) 'release/2026-12-11' 'Weekend prepares the next Friday'
-}
-Assert-Release (Get-WeeklyReleaseName -Date '2026-12-31') 'release/2027-01-01' 'Friday window crosses year boundary'
+Assert-Release (Get-WeeklyReleaseName -Date '2027-01-05') 'release/2027-01-11' 'Tuesday prepares the next Monday'
 Assert-ReleaseFailure {Get-WeeklyReleaseName -Date '2026-02-30'} 'date|calendar'
-Assert-Release (Test-WeeklyReleaseBranch 'release/2026-12-04') $true 'Friday release names are valid'
-Assert-Release (Test-WeeklyReleaseBranch 'release/2026-11-30') $false 'Non-Friday names are not weekly windows'
+Assert-Release (Test-WeeklyReleaseBranch 'release/2027-01-04') $true 'Monday release names are valid'
+Assert-Release (Test-WeeklyReleaseBranch 'release/2027-01-01') $false 'Non-Monday names are not weekly windows'
 Assert-Release (Test-WeeklyReleaseBranch 'release/2026-02-30') $false 'Invalid calendar date'
 $flow=Get-Content -LiteralPath (Join-Path $projectDir 'scripts/flows/weekly_flow_script.ps1') -Raw
 Assert-Release ($flow -match "'prepare'" -and $flow -match "'promote'") $true 'Prepare and promote are separate intentions'
@@ -50,15 +49,15 @@ try{
         $null=Invoke-CheckedOutput git @('remote','add','origin',$remote);$null=Invoke-CheckedOutput git @('push','origin','main')
         $main=Invoke-CheckedOutput git @('rev-parse','main')
         Assert-ReleaseFailure {Resolve-WeeklyIntegrationTarget} 'release|prepare'
-        $release='release/2026-12-04';$null=Invoke-CheckedOutput git @('push','origin',"main:$release")
+        $release='release/2027-01-04';$null=Invoke-CheckedOutput git @('push','origin',"main:$release")
         Assert-Release (Resolve-WeeklyIntegrationTarget) $release 'Empty prepared release is a valid integration base'
         Assert-Release (Resolve-WeeklyIntegrationTarget -Requested main) 'main' 'Explicit main keeps remote gate'
         Assert-ReleaseFailure {Resolve-WeeklyIntegrationTarget -Requested develop} 'release|develop|target'
-        Assert-ReleaseFailure {Resolve-WeeklyIntegrationTarget -Requested 'release/2026-12-11'} 'exist|prepare|release'
-        $null=Invoke-CheckedOutput git @('push','origin','main:release/2026-12-11')
+        Assert-ReleaseFailure {Resolve-WeeklyIntegrationTarget -Requested 'release/2027-01-11'} 'exist|prepare|release'
+        $null=Invoke-CheckedOutput git @('push','origin','main:release/2027-01-11')
         Assert-ReleaseFailure {Resolve-WeeklyIntegrationTarget} 'ambiguous|multiple|explicit'
         Assert-Release (Resolve-WeeklyIntegrationTarget -Requested $release) $release 'Explicit selection resolves multiple batches'
-        $null=Invoke-CheckedOutput git @('push','origin','--delete','release/2026-12-11');$null=Invoke-CheckedOutput git @('fetch','--prune','origin')
+        $null=Invoke-CheckedOutput git @('push','origin','--delete','release/2027-01-11');$null=Invoke-CheckedOutput git @('fetch','--prune','origin')
         Assert-WeeklyReleaseWritable -Repo synthetic/fixture -Target $release
         $script:frozen=$true
         Assert-ReleaseFailure {Assert-WeeklyReleaseWritable -Repo synthetic/fixture -Target $release} 'frozen|promotion|main'

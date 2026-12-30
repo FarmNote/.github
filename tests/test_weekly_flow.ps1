@@ -64,16 +64,16 @@ try {
         $null=Invoke-CheckedOutput git @('add','state.txt')
         $null=Invoke-CheckedOutput git @('commit','-m','Baseline')
         $null=Invoke-CheckedOutput git @('remote','add','origin',$remote)
-        $null=Invoke-CheckedOutput git @('push','origin','main','main:release/2026-12-04')
+        $null=Invoke-CheckedOutput git @('push','origin','main','main:release/2027-01-04')
         $null=Invoke-CheckedOutput git @('switch','-c','test/weekly')
         [IO.File]::WriteAllText((Join-Path $fixture 'state.txt'),'candidate')
         $null=Invoke-CheckedOutput git @('commit','-am','Candidate')
-        $candidate=Get-WeeklyCandidate -Branch 'test/weekly' -Target release/2026-12-04
-        $baseline=Invoke-CheckedOutput git @('rev-parse','origin/release/2026-12-04')
-        Assert-WeeklyTest ($candidate.Base -eq $baseline) 'Candidate binds to release/2026-12-04 base.'
+        $candidate=Get-WeeklyCandidate -Branch 'test/weekly' -Target release/2027-01-04
+        $baseline=Invoke-CheckedOutput git @('rev-parse','origin/release/2027-01-04')
+        Assert-WeeklyTest ($candidate.Base -eq $baseline) 'Candidate binds to release/2027-01-04 base.'
         Assert-WeeklyTest ($candidate.Head -eq (Invoke-CheckedOutput git @('rev-parse','HEAD'))) 'Candidate binds to head.'
         Assert-WeeklyFailure { Assert-WeeklyPullRequest -Candidate $candidate -Repo synthetic/fixture -Number 7 } 'checks|result|validated'
-        $candidate=Invoke-WeeklyLocalValidation -Branch 'test/weekly' -Target release/2026-12-04 -Command 'test complete' -Check { $script:completeGateRan=$true }
+        $candidate=Invoke-WeeklyLocalValidation -Branch 'test/weekly' -Target release/2027-01-04 -Command 'test complete' -Check { $script:completeGateRan=$true }
         Assert-WeeklyTest $script:completeGateRan 'Complete gate executes.'
         Publish-WeeklyEvidence -Candidate $candidate -Repo synthetic/fixture -Number 7
         Publish-WeeklyEvidence -Candidate $candidate -Repo synthetic/fixture -Number 7
@@ -89,23 +89,24 @@ try {
         [IO.File]::WriteAllText((Join-Path $fixture 'foreign.txt'),'preserve')
         $null=Invoke-CheckedOutput git @('add','foreign.txt')
         $before=Invoke-CheckedOutput git @('diff','--cached','--binary')
-        Assert-WeeklyFailure { Get-WeeklyCandidate -Branch 'test/weekly' -Target release/2026-12-04 } 'clean|committed'
+        Assert-WeeklyFailure { Get-WeeklyCandidate -Branch 'test/weekly' -Target release/2027-01-04 } 'clean|committed'
         Assert-WeeklyTest ($before -eq (Invoke-CheckedOutput git @('diff','--cached','--binary'))) 'Foreign staging remains intact.'
         $null=Invoke-CheckedOutput git @('restore','--staged','foreign.txt')
         Remove-Item -LiteralPath (Join-Path $fixture 'foreign.txt')
-        Assert-WeeklyFailure { Invoke-WeeklyLocalValidation -Branch 'test/weekly' -Target release/2026-12-04 -Command test -Check { throw 'Gate failed' } } 'Gate failed'
-        Assert-WeeklyFailure { Invoke-WeeklyLocalValidation -Branch 'test/weekly' -Target release/2026-12-04 -Command test -Check { [IO.File]::AppendAllText((Join-Path $fixture 'state.txt'),'drift') } } 'clean|changed'
+        Assert-WeeklyFailure { Invoke-WeeklyLocalValidation -Branch 'test/weekly' -Target release/2027-01-04 -Command test -Check { throw 'Gate failed' } } 'Gate failed'
+        Assert-WeeklyFailure { Invoke-WeeklyLocalValidation -Branch 'test/weekly' -Target release/2027-01-04 -Command test -Check { [IO.File]::AppendAllText((Join-Path $fixture 'state.txt'),'drift') } } 'clean|changed'
         $null=Invoke-CheckedOutput git @('restore','state.txt')
-        $null=Invoke-CheckedOutput git @('push','origin','HEAD:release/2026-12-04')
+        $null=Invoke-CheckedOutput git @('push','origin','HEAD:release/2027-01-04')
         Assert-WeeklyFailure { Assert-WeeklyPullRequest -Candidate $candidate -Repo synthetic/fixture -Number 7 } 'advanced|changed|base'
         $null=Invoke-CheckedOutput git @('fetch','origin')
         $null=Invoke-CheckedOutput git @('switch','-c','test/behind','main')
-        Assert-WeeklyFailure { Get-WeeklyCandidate -Branch 'test/behind' -Target release/2026-12-04 } 'Update|ancestor|base'
-        Assert-WeeklyTest (Test-WeeklyReleaseDate -Date '2026-12-04') 'Friday is a regular window in America/Bahia.'
+        Assert-WeeklyFailure { Get-WeeklyCandidate -Branch 'test/behind' -Target release/2027-01-04 } 'Update|ancestor|base'
+        Assert-WeeklyTest (Test-WeeklyReleaseDate -Date '2027-01-04') 'Monday is a regular window in America/Bahia.'
+        Assert-WeeklyTest (-not (Test-WeeklyReleaseDate -Date '2027-01-01')) 'Friday is not a regular window.'
         Assert-WeeklyTest (-not (Test-WeeklyReleaseDate -Date '2026-12-01')) 'Tuesday is not a regular window.'
         Assert-WeeklyTest (-not (Test-WeeklyReleaseDate -Date '2026-02-30')) 'Invalid calendar date rejected.'
         $null=Invoke-CheckedOutput git @('switch','test/weekly')
-        Assert-WeeklyTest (-not (Test-WeeklyBatchChanged -Source HEAD -Destination origin/release/2026-12-04)) 'Identical content skips empty window.'
+        Assert-WeeklyTest (-not (Test-WeeklyBatchChanged -Source HEAD -Destination origin/release/2027-01-04)) 'Identical content skips empty window.'
         Assert-WeeklyTest (Test-WeeklyBatchChanged -Source HEAD -Destination main) 'Changed batch is detected.'
     } finally { Pop-Location }
     $workflow=Get-Content -LiteralPath (Join-Path $projectDir '.github/workflows/tests.yml') -Raw

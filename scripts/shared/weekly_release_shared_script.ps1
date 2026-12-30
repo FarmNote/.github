@@ -63,7 +63,7 @@ function Publish-WeeklyEvidence {
 function Test-WeeklyReleaseDate {
     param([string]$Date)
     $parsed=[datetime]::MinValue
-    return [datetime]::TryParseExact($Date,'yyyy-MM-dd',[cultureinfo]::InvariantCulture,[Globalization.DateTimeStyles]::None,[ref]$parsed) -and $parsed.DayOfWeek -eq [DayOfWeek]::Friday
+    return [datetime]::TryParseExact($Date,'yyyy-MM-dd',[cultureinfo]::InvariantCulture,[Globalization.DateTimeStyles]::None,[ref]$parsed) -and $parsed.DayOfWeek -eq [DayOfWeek]::Monday
 }
 function Test-WeeklyBatchChanged {
     param([string]$Source,[string]$Destination)
@@ -79,13 +79,13 @@ function Get-WeeklyReleaseName {
     param([string]$Date)
     $parsed=[datetime]::MinValue
     if(-not [datetime]::TryParseExact($Date,'yyyy-MM-dd',[cultureinfo]::InvariantCulture,[Globalization.DateTimeStyles]::None,[ref]$parsed)){throw 'Invalid calendar date.'}
-    $days=([int][DayOfWeek]::Friday-[int]$parsed.DayOfWeek+7)%7
+    $days=([int][DayOfWeek]::Monday-[int]$parsed.DayOfWeek+7)%7
     return 'release/'+$parsed.AddDays($days).ToString('yyyy-MM-dd')
 }
 function Resolve-WeeklyIntegrationTarget {
     param([string]$Requested)
     if($Requested -ceq 'main'){return 'main'}
-    if($Requested -and -not (Test-WeeklyReleaseBranch $Requested)){throw 'The integration target must be a Friday release/YYYY-MM-DD; develop is historical.'}
+    if($Requested -and -not (Test-WeeklyReleaseBranch $Requested)){throw 'The integration target must be a Monday release/YYYY-MM-DD; develop is historical.'}
     $refs=Invoke-CheckedOutput git @('for-each-ref','--format=%(refname:strip=3)','refs/remotes/origin/release/')
     $main=Invoke-CheckedOutput git @('rev-parse','origin/main')
     $active=@(foreach($ref in @($refs -split '\r?\n')){

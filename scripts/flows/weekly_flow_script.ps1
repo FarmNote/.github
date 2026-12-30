@@ -1,10 +1,10 @@
 #requires -Version 7.0
 <#
 .SYNOPSIS
-Prepare/reuse a weekly integration branch, promote its existing Friday batch or prepare a hotfix; never merge main or deploy.
+Prepare/reuse a weekly integration branch, promote its existing Monday batch or prepare a hotfix; never merge main or deploy.
 .DESCRIPTION
-Prepare works any day from fetched main. ReleaseBranch selects a Friday publication date.
-Promote (legacy alias release) opens the existing release PR only on Friday America/Bahia.
+Prepare works any day from fetched main. ReleaseBranch selects a Monday publication date.
+Promote (legacy alias release) opens the existing release PR only on Monday America/Bahia.
 Existing refs are never reset. Main CI and human integration remain mandatory.
 #>
 [CmdletBinding(PositionalBinding=$false)]
@@ -23,9 +23,9 @@ $ErrorActionPreference='Stop';Set-StrictMode -Version Latest
 if($Operation -eq 'release'){$Operation='promote'}
 if($Operation -eq 'hotfix' -and (-not $Description -or $ReleaseBranch)){throw 'Hotfix requires Description and does not accept ReleaseBranch.'}
 if($Operation -ne 'hotfix' -and $Description){throw 'Description is only valid for hotfix.'}
-if($ReleaseBranch -and -not (Test-WeeklyReleaseBranch $ReleaseBranch)){throw 'ReleaseBranch must name a Friday publication date.'}
+if($ReleaseBranch -and -not (Test-WeeklyReleaseBranch $ReleaseBranch)){throw 'ReleaseBranch must name a Monday publication date.'}
 $today=Get-WeeklyLocalDate
-if($Operation -eq 'promote' -and -not (Test-WeeklyReleaseDate $today)){throw 'Promotion is only prepared on Friday in America/Bahia; no refs were changed.'}
+if($Operation -eq 'promote' -and -not (Test-WeeklyReleaseDate $today)){throw 'Promotion is only prepared on Monday in America/Bahia; no refs were changed.'}
 $projectDir=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 Push-Location -LiteralPath $projectDir
 try{
